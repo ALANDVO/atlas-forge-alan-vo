@@ -35,12 +35,16 @@ Tests: `Verified detect_render_environment() returns render DRI info, WSL2 detec
 
 ### agent-scene-refinement-eval — Agentic Scene Refinement & Reproducible ML Evaluation Benchmark
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Deterministic benchmark dataset of agent-authored HTML video scenes with labeled timeline, layout, and capture hazards
 - Reproducible CLI/API evaluation scoring precision, recall, and frame-time compliance across baseline and heuristic/LLM-assisted scene repair
 - Opt-in server-side LLM advisory adapter supporting OpenAI-compatible, Anthropic, Gemini, and Ollama providers via LLM_API_KEY
+
+Implementation: `backend/app/models/schemas.py: BenchmarkSceneModel, BenchmarkEvaluationRequest, BenchmarkEvaluationResult models`, `backend/app/api/diagnostics.py: /api/v1/diagnostics/benchmark/evaluate endpoint with hazard detection, precision/recall scoring`
+
+Tests: `Verified evaluate_benchmark_scene() returns precision, recall, frame_time_compliance scores`, `Verified hazard detection patterns (stale-element, layout-shift, capture-stall, render-block)`, `Verified precision/recall computation against benchmark scenes`
 
 ### oidc-keycloak-auth — OIDC PKCE Authentication & Role-Based Access Control
 
