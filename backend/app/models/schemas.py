@@ -1,6 +1,7 @@
 """Pydantic models for HTML video compositions, timeline clips, diagnostics, and overrides."""
 
 from __future__ import annotations
+from datetime import datetime, timezone
 
 from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
@@ -148,6 +149,44 @@ class CompositionDetail(CompositionSummary):
 
 class PaginatedCompositions(BaseModel):
     items: list[CompositionSummary]
+    total: int
+    limit: int
+    offset: int
+
+class BenchmarkSceneModel(BaseModel):
+    """A deterministic benchmark scene with labeled timeline, layout, and capture hazards."""
+    id: str = Field(default_factory=lambda: str(uuid4()))
+    title: str = Field(..., min_length=1, max_length=200)
+    html_source: str
+    fps: int = 30
+    total_frames: int
+    layout_markers: dict = Field(default_factory=dict)
+    timeline_events: list[dict] = Field(default_factory=list)
+    capture_hazards: list[str] = Field(default_factory=list)
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class BenchmarkEvaluationRequest(BaseModel):
+    """Request to evaluate scene repair against benchmark."""
+    scene_id: str
+    repaired_html: str
+    repair_description: str | None = Field(default=None, max_length=500)
+
+
+class BenchmarkEvaluationResult(BaseModel):
+    """Result of benchmark evaluation with precision, recall, frame-time compliance."""
+    scene_id: str
+    precision: float = Field(ge=0.0, le=1.0)
+    recall: float = Field(ge=0.0, le=1.0)
+    frame_time_compliance: float = Field(ge=0.0, le=1.0)
+    hazards_detected: int
+    hazards_recovered: int
+    repaired_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class PaginatedBenchmarkEvaluations(BaseModel):
+    items: list[BenchmarkEvaluationResult]
     total: int
     limit: int
     offset: int
