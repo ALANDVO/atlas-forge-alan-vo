@@ -387,16 +387,40 @@ async def evaluate_benchmark_scene(request: dict):
     """
     import re
 
+    from app.models.schemas import BenchmarkEvaluationResult as ResultModel
+
     # Extract fields from request dict
     scene_id = request.get("scene_id", "")
     repaired_html = request.get("repaired_html", "")
     repair_description = request.get("repair_description", None)
 
     # Detect baseline hazards from scene_id patterns
-    baseline_hazards = set(scene_id.split('_')) if '_' in scene_id else {scene_id}
+    # Supports both underscore-separated and hyphen-separated hazard names
+    hazard_patterns = ['stale-element', 'layout-shift', 'capture-stall', 'render-block']
+
+    def normalize_pattern_for_scene_id(pattern):
+        """Normalize a hyphenated pattern for matching against underscore/hyphen scene_ids."""
+        return pattern.replace('-', r'[-_]')
+
+    def extract_baseline_hazards(scene_id: str) -> set:
+        """Extract baseline hazard identifiers from scene_id with proper pattern matching."""
+        baseline = set()
+        # Check for known patterns in scene_id (handling both - and _ separators)
+        for pattern in hazard_patterns:
+            normalized = normalize_pattern_for_scene_id(pattern)
+            if re.search(normalized, scene_id, re.IGNORECASE):
+                baseline.add(pattern)
+        # Also add individual tokens from splitting on _ and -
+        tokens = re.split(r'[_\-]', scene_id)
+        for token in tokens:
+            token = token.strip()
+            if token and len(token) > 1:
+                baseline.add(token.lower())
+        return baseline
+
+    baseline_hazards = extract_baseline_hazards(scene_id)
 
     # Simple hazard detection in repaired HTML
-    hazard_patterns = ['stale-element', 'layout-shift', 'capture-stall', 'render-block']
     repaired_hazards = set()
     for pattern in hazard_patterns:
         if re.search(pattern, repaired_html, re.IGNORECASE):
@@ -405,10 +429,10 @@ async def evaluate_benchmark_scene(request: dict):
     # Compute precision and recall
     true_positives = len(baseline_hazards.intersection(repaired_hazards))
     false_positives = len(repaired_hazards - baseline_hazards)
-    precision = true_positives / (true_positives + false_positives + 1e-10)
+    precision = true_positives / (true_positives + false_positives + 1e-10) if (true_positives + false_positives) > 0 else 0.0
 
     false_negatives = len(baseline_hazards - repaired_hazards)
-    recall = true_positives / (true_positives + false_negatives + 1e-10)
+    recall = true_positives / (true_positives + false_negatives + 1e-10) if (true_positives + false_negatives) > 0 else 0.0
 
     # Frame-time compliance: simple heuristic
     frame_compliance = 1.0
