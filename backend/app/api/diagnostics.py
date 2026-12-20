@@ -410,12 +410,6 @@ async def evaluate_benchmark_scene(request: dict):
             normalized = normalize_pattern_for_scene_id(pattern)
             if re.search(normalized, scene_id, re.IGNORECASE):
                 baseline.add(pattern)
-        # Also add individual tokens from splitting on _ and -
-        tokens = re.split(r'[_\-]', scene_id)
-        for token in tokens:
-            token = token.strip()
-            if token and len(token) > 1:
-                baseline.add(token.lower())
         return baseline
 
     baseline_hazards = extract_baseline_hazards(scene_id)
