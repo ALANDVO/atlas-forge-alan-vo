@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.core.database import get_connection, get_settings
 from app.models.schemas import (
+    BenchmarkEvaluationRequest,
     BenchmarkEvaluationResult,
     CompositionDiagnostics,
     ConcurrencyWindow,
@@ -371,7 +372,7 @@ def assess_docker_capture_contention(
     }
 
 @router.post("/benchmark/evaluate", response_model=BenchmarkEvaluationResult)
-async def evaluate_benchmark_scene(request: dict):
+async def evaluate_benchmark_scene(request: BenchmarkEvaluationRequest):
     """Evaluate a repaired scene against the benchmark dataset.
 
     Computes precision, recall, and frame-time compliance scores
@@ -390,9 +391,9 @@ async def evaluate_benchmark_scene(request: dict):
     from app.models.schemas import BenchmarkEvaluationResult as ResultModel
 
     # Extract fields from request dict
-    scene_id = request.get("scene_id", "")
-    repaired_html = request.get("repaired_html", "")
-    repair_description = request.get("repair_description", None)
+    scene_id = request.scene_id
+    repaired_html = request.repaired_html
+    repair_description = request.repair_description
 
     # Detect baseline hazards from scene_id patterns
     # Supports both underscore-separated and hyphen-separated hazard names
